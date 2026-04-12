@@ -12,6 +12,9 @@ namespace Dissonance.Integrations.PurrNet
     {
         [SerializeField] private Transform trackingTransform;
 
+        [SerializeField] private float checkInterval = 5f; //in seconds
+        private float lastCheckTime;
+
 #if UNITY_EDITOR
         [SerializeField, PurrReadOnly] private string dissonanceId_Debug;
         [SerializeField, PurrReadOnly] private bool isTracking_Debug;
@@ -37,6 +40,8 @@ namespace Dissonance.Integrations.PurrNet
 
         private void Start()
         {
+            lastCheckTime = Time.time;
+
             if (isOwner && NetworkManager.main.isServer)
             {
                 // We're the host (working for now)
@@ -48,6 +53,35 @@ namespace Dissonance.Integrations.PurrNet
                 ServerRpcSetPlayerId(GetDissonanceLocalPlayerName());
             }
         }
+
+        private void Update()
+        {
+            if (owner != localPlayer) //The following code should only run on the local avatar
+            {
+                return;
+            }
+
+            if (Time.time < lastCheckTime + checkInterval)
+            {
+                return;
+            }
+            else //do the check
+            {
+                lastCheckTime = Time.time;
+                string disName = GetDissonanceLocalPlayerName();
+                if (PlayerId != disName)
+                {
+                    //Debug.Log($"PNDPlayer id {PlayerId}. Dissonance local player name {disName}");
+
+                    if (!string.IsNullOrEmpty(disName))
+                    {
+                        //Debug.Log($"Calling ServerRpcSetPlayerId({disName})");
+                        ServerRpcSetPlayerId(disName);
+                    }
+                }
+            }
+        }
+
         public void SetTrackingTransform(Transform newTransform)
         {
             if (newTransform == null)
